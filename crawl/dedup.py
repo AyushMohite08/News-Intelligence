@@ -1,33 +1,38 @@
-﻿import hashlib
-import os
+import hashlib
 
-import redis
-from dotenv import load_dotenv
+from redis.exceptions import RedisError
 
-from logger_config import get_logger
+from core.cache import get_redis_client
+from core.logging import get_logger
 
-load_dotenv()
 logger = get_logger(__name__)
-r = redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"))
 
 SEEN_KEY = "crawl:seen_urls"
 TTL_SECONDS = 60 * 60 * 24 * 3
 
 
 def _hash(url: str) -> str:
-    return hashlib.sha256(url.encode()).hexdigest()
+    return hashlib.sha256(url.encode("utf-8")).hexdigest()
 
 
 def is_seen(url: str) -> bool:
-    return bool(r.sismember(SEEN_KEY, _hash(url)))
+    try:
+        return bool(get_redis_client().sismember(SEEN_KEY, _hash(url)))
+    except RedisError as exc:
+        logger.warning("Redis unavailable during seen check: %s", exc)
+        return False
 
 
 def mark_seen(url: str) -> None:
-    r.sadd(SEEN_KEY, _hash(url))
-    r.expire(SEEN_KEY, TTL_SECONDS)
+    try:
+        client = get_redis_client()
+        client.sadd(SEEN_KEY, _hash(url))
+        client.expire(SEEN_KEY, TTL_SECONDS)
+    except RedisError as exc:
+        logger.warning("Redis unavailable while marking seen URL: %s", exc)
 
 
 def filter_unseen(urls: list[str]) -> list[str]:
-    unseen = [u for u in urls if not is_seen(u)]
-    logger.info(f"URL dedup: {len(urls)} total -> {len(unseen)} unseen")
+    unseen = [url for url in urls if not is_seen(url)]
+    logger.info("URL dedup: %s total -> %s unseen", len(urls), len(unseen))
     return unseen

@@ -1,24 +1,21 @@
-# tests/test_sitemap.py
-import pytest
-from discovery.sitemap import fetch_all_sitemaps, fetch_sitemap, SITEMAP_SOURCES
+from discovery.sitemap import SITEMAP_SOURCES, fetch_all_sitemaps, fetch_sitemap
+from conftest import require_integration
+
 
 def test_single_sitemap():
-    """Test one high-trust source returns articles."""
-    source = next(s for s in SITEMAP_SOURCES if s["domain"] == "reuters.com")
-    articles = fetch_sitemap(source, max_age_hours=24)  # wider window for test
-    assert len(articles) > 0, "Reuters sitemap returned no articles"
-    assert all(a.url.startswith("https://") for a in articles)
-    assert all(a.title for a in articles), "Some articles have empty titles"
-    print(f"✅ Reuters sample: {articles[0].title[:80]} | {articles[0].published}")
+    require_integration()
+
+    source = next(source for source in SITEMAP_SOURCES if source["domain"] == "apnews.com")
+    articles = fetch_sitemap(source, max_age_hours=24)
+    assert len(articles) > 0
+    assert all(article.url.startswith("https://") for article in articles)
+    assert all(article.title for article in articles)
 
 
 def test_all_sitemaps():
-    """Full crawl test — expect 100+ serious articles."""
+    require_integration()
+
     articles = fetch_all_sitemaps(max_age_hours=24)
-    assert len(articles) > 50, f"Expected 50+ serious articles, got {len(articles)}"
-    domains = {a.domain for a in articles}
-    print(f"✅ Got {len(articles)} serious articles from {len(domains)} domains: {domains}")
-
-
-if __name__ == "__main__":
-    pytest.main([__file__, "-v", "-s"])
+    assert len(articles) > 50
+    domains = {article.domain for article in articles}
+    assert len(domains) >= 5

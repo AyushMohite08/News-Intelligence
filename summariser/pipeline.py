@@ -1,45 +1,33 @@
-# summariser/pipeline.py
-import json
-import os
 import time
-import redis
-from dotenv import load_dotenv
-from logger_config import get_logger
 
-from summariser.clusterer  import cluster_articles
-from summariser.summariser import summarise_cluster
+from core.cache import read_json, write_json
+from core.config import get_settings
+from core.logging import get_logger
+from summariser.clusterer import cluster_articles
+from summariser.llm import summarise_cluster
 
-load_dotenv()
 logger = get_logger(__name__)
-r = redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"))
+settings = get_settings()
 
-SUMMARY_TTL     = 60 * 60 * 6   # 6 hours
-API_CALL_DELAY  = 0.5            # seconds between Claude calls — avoid burst
+API_CALL_DELAY = 0.5
 
 
 def run_summariser_pipeline() -> list[dict]:
     logger.info("=== Tier 3 summariser pipeline start ===")
 
-    # 1. Load crawled articles from Redis
-    raw_articles = r.get("crawl:articles")
-    if not raw_articles:
-        logger.warning("No crawled articles in Redis — run Tier 2 first")
+    articles = read_json("crawl:articles", default=[])
+    if not articles:
+        logger.warning("No crawled articles in Redis - run Tier 2 first")
         return []
-    articles = json.loads(raw_articles)
-    logger.info(f"Loaded {len(articles)} articles from Redis")
+    logger.info("Loaded %s articles from Redis", len(articles))
 
-    # 2. Load topic seeds for cluster context
-    raw_seeds = r.get("discovery:topic_seeds")
-    topic_seeds = json.loads(raw_seeds) if raw_seeds else []
-
-    # 3. Cluster articles into story groups
+    topic_seeds = read_json("discovery:topic_seeds", default=[]) or []
     clusters = cluster_articles(articles, topic_seeds)
-    logger.info(f"Processing {len(clusters)} clusters")
+    logger.info("Processing %s clusters", len(clusters))
 
-    # 4. Summarise each cluster via Claude API
     summaries = []
-    for i, cluster in enumerate(clusters, 1):
-        logger.info(f"[{i}/{len(clusters)}] Calling API for: {cluster.topic_entity}")
+    for index, cluster in enumerate(clusters, 1):
+        logger.info("[%s/%s] Calling API for: %s", index, len(clusters), cluster.topic_entity)
 
         summary_data = summarise_cluster(
             cluster_entity=cluster.topic_entity,
@@ -47,45 +35,40 @@ def run_summariser_pipeline() -> list[dict]:
             domains=cluster.domains,
         )
 
-        # Merge cluster metadata with AI summary
         full_summary = {
-            # AI-generated fields
-            "headline":           summary_data.get("headline", ""),
-            "summary":            summary_data.get("summary", ""),
-            "bullets":            summary_data.get("bullets", []),
-            "category":           summary_data.get("category", "World"),
-            "regions":            summary_data.get("regions", []),
-            "sentiment":          summary_data.get("sentiment", "neutral"),
+            "headline": summary_data.get("headline", ""),
+            "summary": summary_data.get("summary", ""),
+            "bullets": summary_data.get("bullets", []),
+            "category": summary_data.get("category", "World"),
+            "regions": summary_data.get("regions", []),
+            "sentiment": summary_data.get("sentiment", "neutral"),
             "contradiction_flag": summary_data.get("contradiction_flag", False),
             "contradiction_note": summary_data.get("contradiction_note", ""),
-            # Cluster metadata
-            "cluster_id":         cluster.cluster_id,
-            "topic_entity":       cluster.topic_entity,
-            "image_url":          cluster.image_url,
-            "domain_count":       len(cluster.domains),
-            "domains":            cluster.domains,
+            "cluster_id": cluster.cluster_id,
+            "topic_entity": cluster.topic_entity,
+            "image_url": cluster.image_url,
+            "domain_count": len(cluster.domains),
+            "domains": cluster.domains,
             "sources": [
                 {
-                    "domain": art.get("domain", ""),
-                    "url":    art.get("url", ""),
-                    "title":  art.get("title", ""),
+                    "domain": article.get("domain", ""),
+                    "url": article.get("url", ""),
+                    "title": article.get("title", ""),
                 }
-                for art in cluster.articles
+                for article in cluster.articles
             ],
             "published": next(
-                (art.get("published") for art in cluster.articles if art.get("published")),
-                ""
+                (article.get("published") for article in cluster.articles if article.get("published")),
+                "",
             ),
         }
         summaries.append(full_summary)
 
-        # Polite delay between API calls
-        if i < len(clusters):
+        if index < len(clusters):
             time.sleep(API_CALL_DELAY)
 
-    # 5. Store in Redis
-    r.setex("summariser:stories", SUMMARY_TTL, json.dumps(summaries))
-    logger.info(f"Stored {len(summaries)} stories → summariser:stories (TTL 6h)")
+    write_json("summariser:stories", summaries, settings.summary_ttl_seconds)
+    logger.info("Stored %s stories -> summariser:stories (TTL 6h)", len(summaries))
 
     return summaries
 
@@ -93,16 +76,16 @@ def run_summariser_pipeline() -> list[dict]:
 if __name__ == "__main__":
     stories = run_summariser_pipeline()
 
-    print(f"\n{'='*65}")
-    print(f"  TIER 3 RESULTS — {len(stories)} story summaries")
-    print(f"{'='*65}")
+    print(f"\n{'=' * 65}")
+    print(f"  TIER 3 RESULTS - {len(stories)} story summaries")
+    print(f"{'=' * 65}")
 
     for story in stories:
-        flag = " ⚠ CONTRADICTION" if story.get("contradiction_flag") else ""
-        print(f"\n{'─'*65}")
+        flag = " [CONTRADICTION]" if story.get("contradiction_flag") else ""
+        print(f"\n{'-' * 65}")
         print(f"  {story['headline']}{flag}")
         print(f"  [{story['category']}] {', '.join(story['regions'][:3])}")
         print(f"  {story['summary'][:120]}")
-        print(f"  • {story['bullets'][0] if story['bullets'] else ''}")
+        print(f"  * {story['bullets'][0] if story['bullets'] else ''}")
         print(f"  Sources: {', '.join(story['domains'][:4])}")
         print(f"  image: {'yes' if story['image_url'] else 'no'}")

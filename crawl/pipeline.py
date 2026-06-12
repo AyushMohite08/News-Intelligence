@@ -1,25 +1,20 @@
-﻿import json
-import os
 import time
 
-import redis
-from dotenv import load_dotenv
-
-from logger_config import get_logger
+from core.cache import read_json, write_json
+from core.config import get_settings
+from core.logging import get_logger
 
 from crawl.dedup import filter_unseen, mark_seen
-from crawl.fetcher import smart_fetch
 from crawl.extractor import extract
+from crawl.fetcher import smart_fetch
 from crawl.minhash_dedup import is_duplicate
 
-load_dotenv()
 logger = get_logger(__name__)
-r = redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"))
+settings = get_settings()
 
 MAX_URLS_PER_SEED = 5
 MAX_TOTAL_ARTICLES = 150
 POLITENESS_DELAY = 1.5
-ARTICLE_TTL = 60 * 60 * 6
 CRAWL_SKIP_DOMAINS = {
     "reuters.com",
     "ft.com",
@@ -32,27 +27,25 @@ CRAWL_SKIP_DOMAINS = {
 def run_crawl_pipeline() -> list[dict]:
     logger.info("=== Tier 2 crawl pipeline start ===")
 
-    raw = r.get("discovery:topic_seeds")
-    if not raw:
+    seeds = read_json("discovery:topic_seeds", default=[])
+    if not seeds:
         logger.warning("No topic seeds in Redis - run Tier 1 first")
         return []
 
-    seeds = json.loads(raw)
-    logger.info(f"Loaded {len(seeds)} seeds from Redis")
+    logger.info("Loaded %s seeds from Redis", len(seeds))
 
     all_urls: list[str] = []
     for seed in seeds:
         all_urls.extend(seed.get("urls", [])[:MAX_URLS_PER_SEED])
 
     fresh_urls = filter_unseen(all_urls)
-
     articles = []
     domain_hits: dict[str, float] = {}
 
     for url in fresh_urls[:MAX_TOTAL_ARTICLES]:
         domain = url.split("/")[2].replace("www.", "") if "//" in url else ""
         if any(skip in domain for skip in CRAWL_SKIP_DOMAINS):
-            logger.debug(f"Skipping paywalled domain: {domain}")
+            logger.debug("Skipping paywalled domain: %s", domain)
             mark_seen(url)
             continue
 
@@ -72,37 +65,40 @@ def run_crawl_pipeline() -> list[dict]:
             continue
 
         if article.word_count < 150:
-            logger.debug(f"Too thin ({article.word_count}w), skipping: {url[:60]}")
+            logger.debug("Too thin (%sw), skipping: %s", article.word_count, url[:60])
             continue
 
         if is_duplicate(article.body, url):
-            logger.debug(f"Duplicate: {url[:70]}")
+            logger.debug("Duplicate: %s", url[:70])
             continue
 
         articles.append(article)
         logger.info(
-            f"[{fetch_result.method:9}] {article.word_count:4}w  "
-            f"{article.domain:25}  {article.title[:45]}"
+            "[%-9s] %4sw  %-25s  %s",
+            fetch_result.method,
+            article.word_count,
+            article.domain,
+            article.title[:45],
         )
 
-    logger.info(f"Crawl done: {len(articles)} unique articles")
+    logger.info("Crawl done: %s unique articles", len(articles))
 
-    payload = json.dumps([
+    payload = [
         {
-            "url": a.url,
-            "title": a.title,
-            "body": a.body,
-            "image_url": a.image_url,
-            "author": a.author,
-            "published": a.published,
-            "word_count": a.word_count,
-            "domain": a.domain,
+            "url": article.url,
+            "title": article.title,
+            "body": article.body,
+            "image_url": article.image_url,
+            "author": article.author,
+            "published": article.published,
+            "word_count": article.word_count,
+            "domain": article.domain,
         }
-        for a in articles
-    ])
-    r.setex("crawl:articles", ARTICLE_TTL, payload)
-    logger.info(f"Stored {len(articles)} articles -> crawl:articles (TTL 6h)")
-    return articles
+        for article in articles
+    ]
+    write_json("crawl:articles", payload, settings.article_ttl_seconds)
+    logger.info("Stored %s articles -> crawl:articles (TTL 6h)", len(payload))
+    return payload
 
 
 if __name__ == "__main__":
@@ -110,5 +106,5 @@ if __name__ == "__main__":
     print(f"\n{'=' * 62}")
     print(f"  TIER 2 RESULTS - {len(results)} articles extracted")
     print(f"{'=' * 62}")
-    for a in results[:10]:
-        print(f"\n  {a['title'][:65]}" if isinstance(a, dict) else f"\n  {a.title[:65]}")
+    for article in results[:10]:
+        print(f"\n  {article['title'][:65]}")
