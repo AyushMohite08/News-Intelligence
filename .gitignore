@@ -1,0 +1,13 @@
+venv/
+.env
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+
+# Test/tool caches
+.pytest_cache/
+
+# Runtime logs
+logs/
+
