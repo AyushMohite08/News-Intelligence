@@ -28,36 +28,35 @@ SYSTEM_PROMPT = (
 
 
 def _build_prompt(cluster_entity: str, combined_text: str, domains: list[str]) -> str:
-    # FIX: "JSON object" explicitly stated in user message content
-    # Both Groq and Gemini require this when using response_format json_object
-    return f"""Summarise the following news articles about "{cluster_entity}".
-Sources: {", ".join(domains)}
+    return f"""You are summarising news coverage about "{cluster_entity}" from these publishers: {", ".join(domains)}.
 
+ARTICLES:
 {combined_text}
+
+INSTRUCTIONS:
+- Read all sources carefully
+- The headline must name the specific event, person, or development — not a generic topic label
+- Bad headline: "India News Updates" | Good headline: "Supreme Court Seeks Delhi Police Response on Bail Plea"
+- Bad headline: "Iran Situation" | Good headline: "US and Iran Sign Framework Ceasefire Deal"
+- The summary must state WHO did WHAT, WHERE, and WHY it matters
+- Bullets must be specific facts with numbers, names, or outcomes — not vague statements
+- If sources cover genuinely different events (not the same story), set contradiction_flag true
 
 Reply with a valid JSON object exactly matching this schema:
 {{
-  "headline": "A clear, factual headline under 15 words",
-  "summary": "Two sentences. First: what happened. Second: why it matters.",
+  "headline": "Specific factual headline naming the event, under 12 words",
+  "summary": "Sentence 1: WHO did WHAT and WHERE. Sentence 2: WHY it matters or what happens next.",
   "bullets": [
-    "Most important fact",
-    "Second key detail",
-    "Third key detail"
+    "Specific fact with a name, number, or concrete detail",
+    "Second specific fact",
+    "Third specific fact"
   ],
-  "category": "One of: {', '.join(CATEGORY_OPTIONS)}",
-  "regions": ["List of affected countries or regions"],
-  "sentiment": "one of: positive / negative / neutral",
+  "category": "One of: World, Politics, Business, Technology, Science, Health, Sports, Entertainment, Environment, India",
+  "regions": ["Country names only"],
+  "sentiment": "positive / negative / neutral",
   "contradiction_flag": false,
-  "contradiction_note": ""
-}}
-
-Rules:
-- headline: factual, no clickbait, no opinion words
-- summary: past tense, no speculation
-- bullets: exactly 3, each under 20 words, factual only
-- contradiction_flag: true only if sources significantly disagree on key facts
-- regions: use country names, not vague terms like "global"
-"""
+  "contradiction_note": "Only fill if contradiction_flag is true — describe the disagreement in one sentence"
+}}"""
 
 
 def _parse_response(raw: str) -> dict:

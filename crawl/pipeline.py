@@ -16,8 +16,8 @@ load_dotenv()
 logger = get_logger(__name__)
 r = redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"))
 
-MAX_URLS_PER_SEED = 5
-MAX_TOTAL_ARTICLES = 150
+MAX_URLS_PER_SEED = 15
+MAX_TOTAL_ARTICLES = 1500
 POLITENESS_DELAY = 1.5
 ARTICLE_TTL = 60 * 60 * 6
 CRAWL_SKIP_DOMAINS = {

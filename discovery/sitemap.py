@@ -15,20 +15,35 @@ logger = get_logger(__name__)
 # ==================== TRUSTED PUBLISHER LIST (20+ sources) ====================
 SITEMAP_SOURCES = [
     # International wire services
-    {"domain": "apnews.com",         "url": "https://apnews.com/sitemap.xml",                                              "trust": 0.97},
+    {"domain": "reuters.com",        "url": "https://www.reuters.com/sitemap/old/1/",                                     "trust": 0.98},
+    {"domain": "reuters.com",        "url": "https://www.reuters.com/graphics/sitemap.xml",                               "trust": 0.98},
+    {"domain": "apnews.com",         "url": "https://apnews.com/sitemap.xml",                                             "trust": 0.97},
 
     # Major English broadsheets
     {"domain": "bbc.com",            "url": "https://www.bbc.com/sitemaps/https-sitemap-com-news-1.xml",                  "trust": 0.95},
     {"domain": "theguardian.com",    "url": "https://www.theguardian.com/sitemaps/news.xml",                              "trust": 0.92},
+    {"domain": "ft.com",             "url": "https://www.ft.com/news-feed?page=2",                                        "trust": 0.96},
+    {"domain": "ft.com",             "url": "https://www.ft.com/news-feed",                                               "trust": 0.96},
+    {"domain": "ft.com",             "url": "https://www.ft.com/news-feed?page=3",                                        "trust": 0.96},
+    {"domain": "ft.com",             "url": "https://www.ft.com/news-feed?page=4",                                        "trust": 0.96},
+    {"domain": "ft.com",             "url": "https://www.ft.com/news-feed?page=5",                                        "trust": 0.96},
+    {"domain": "nytimes.com",        "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",                  "trust": 0.95},
+    {"domain": "wsj.com",            "url": "https://feeds.content.dowjones.io/public/rss/RSSWorldNews",                  "trust": 0.94},
+    {"domain": "wsj.com",            "url": "https://feeds.content.dowjones.io/public/rss/RSSWSJD",                       "trust": 0.94},
+    {"domain": "wsj.com",            "url": "https://feeds.content.dowjones.io/public/rss/rsssportsfeed",                 "trust": 0.94},
 
     # India — working URLs
     {"domain": "ndtv.com",           "url": "https://feeds.feedburner.com/ndtvnews-top-stories",                          "trust": 0.85},
     {"domain": "indianexpress.com",  "url": "https://indianexpress.com/sitemap.xml",                                      "trust": 0.87},
     {"domain": "timesofindia.com",   "url": "https://timesofindia.indiatimes.com/rssfeedstopstories.cms",                 "trust": 0.83},
+    {"domain": "bbc.com",            "url": "https://www.bbc.com/sitemaps/https-sitemap-com-news-1.xml",                  "trust": 0.93},
     # The Hindu — use RSS feed, sitemap is Cloudflare-blocked
     {"domain": "thehindu.com",       "url": "https://www.thehindu.com/news/feeder/default.rss",                           "trust": 0.90},
     # Hindustan Times RSS
     {"domain": "hindustantimes.com", "url": "https://www.hindustantimes.com/feeds/rss/india/rssfeed.xml",                 "trust": 0.84},
+    {"domain": "business-standard.com", "url": "https://www.business-standard.com/rss/home_page_top_stories.rss",         "trust": 0.89},
+    {"domain": "moneycontrol.com",   "url": "https://www.moneycontrol.com/news/india/",                                   "trust": 0.84},
+
 
     # Tech
     {"domain": "techcrunch.com",     "url": "https://techcrunch.com/news-sitemap.xml",                                    "trust": 0.88},
@@ -168,7 +183,7 @@ def _parse_sitemap_xml(raw_content: bytes, source: dict, cutoff: datetime) -> Li
     return articles
 
 
-def fetch_all_sitemaps(max_age_hours: int = 6) -> List[SitemapArticle]:
+def fetch_all_sitemaps(max_age_hours: int = 24) -> List[SitemapArticle]:
     """Main entry point — fetch from all sources + apply seriousness filter."""
     logger.info("=== Starting sitemap crawler ===")
     all_articles = []

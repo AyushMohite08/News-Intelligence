@@ -1,4 +1,4 @@
-﻿from dataclasses import dataclass
+from dataclasses import dataclass
 from typing import Optional
 
 import trafilatura
@@ -26,6 +26,14 @@ class ArticleContent:
     published: str
     word_count: int
     domain: str
+
+
+def _fix_encoding(text: str) -> str:
+    """Fix double-encoded UTF-8 that appears as â€˜ instead of '"""
+    try:
+        return text.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return text
 
 
 def extract(url: str, html: str) -> Optional[ArticleContent]:
@@ -63,6 +71,9 @@ def extract(url: str, html: str) -> Optional[ArticleContent]:
             title = meta.title or ""
             image_url = image_url or (meta.image or "")
             author = author or (meta.author or "")
+
+    # Fix encoding issues in the title before returning
+    title = _fix_encoding(title) if title else ""
 
     domain = url.split("/")[2].replace("www.", "") if "//" in url else ""
 

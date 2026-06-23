@@ -47,6 +47,11 @@ def run_summariser_pipeline() -> list[dict]:
             domains=cluster.domains,
         )
 
+        # Clean category — take first one if comma-separated
+        raw_category = summary_data.get("category", "World")
+        clean_category = raw_category.split(",")[0].strip()
+        summary_data["category"] = clean_category
+
         # Merge cluster metadata with AI summary
         full_summary = {
             # AI-generated fields
