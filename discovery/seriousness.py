@@ -56,6 +56,32 @@ SERIOUS_SIGNALS = [
     r"\b(court|supreme court|verdict|ruling|judgment|appeal)\b",
     r"\b(election|referendum|vote|ballot|poll|results)\b",
     r"\b(million|billion|trillion)\b.{0,25}\b(dollars|rupees|euros|pounds|crore|lakh)\b",
+
+    # Technology events (currently all filtered out)
+    r"\b(launches?|releases?|unveils?|announces?|debuts?|ships?)\b.{0,30}\b(chip|model|phone|laptop|tablet|feature|update|version|api|platform)\b",
+    r"\b(raises?|secures?|closes?)\b.{0,20}\b(million|billion|funding|round|series)\b",
+    r"\b(acquires?|buys?|merges?|acqui-hires?)\b",
+    r"\b(ipo|goes? public|lists? on|stock debut)\b",
+    r"\b(breach|hack|vulnerability|exploit|leak|cyberattack)\b",
+    r"\b(ai|artificial intelligence|llm|model)\b.{0,20}\b(beats?|surpasses?|outperforms?|launches?|releases?)\b",
+
+    # Business/Finance events
+    r"\b(profit|revenue|earnings|gdp|inflation)\b.{0,20}\b(rises?|falls?|drops?|jumps?|hits?|reaches?)\b",
+    r"\b(layoffs?|fires?|cuts? jobs?|restructur)\b",
+    r"\b(rate (hike|cut|hold|pause))\b",
+    r"\b(quarterly (results?|earnings?))\b",
+
+    # Science discoveries
+    r"\b(discover?|discovers?|found|identified|detected)\b.{0,30}\b(species|gene|planet|particle|compound|treatment|cure|vaccine)\b",
+    r"\b(study|trial|research)\b.{0,20}\b(finds?|shows?|reveals?|confirms?|links?)\b",
+    r"\b(fda|who|cdc)\b.{0,20}\b(approves?|authorizes?|warns?|bans?)\b",
+
+    # Sports results
+    r"\b(wins?|beats?|defeats?|loses?|draws?)\b.{0,15}\b(final|semifinal|match|game|championship|title|medal|gold|silver)\b",
+    r"\b(world cup|olympics?|championship|tournament)\b.{0,20}\b(kicks? off|begins?|starts?|opens?|qualifies?|advances?)\b",
+    r"\b(transfers?|signs?|joins?)\b.{0,15}\b(club|team|for .{0,10}(million|crore))\b",
+
+
 ]
 
 _filler_re = re.compile("|".join(FILLER_PATTERNS), re.IGNORECASE)
@@ -93,7 +119,10 @@ def is_serious(title: str) -> bool:
         "passes", "bans", "warns", "urges", "calls", "seeks", "faces",
         "wins", "loses", "drops", "rises", "falls", "opens", "closes",
         "suspends", "halts", "resumes", "extends", "ends", "begins",
-        "testifies", "vows", "plans",
+        "testifies", "vows", "plans", "releases", "launches", "unveils", 
+        "acquires", "raises", "reports","discovers", "approves", "beats", 
+        "wins", "loses", "signs", "joins", "upgrades", "updates", 
+        "publishes", "confirms", "denies",
     ]
     has_action = any(verb in tokens for verb in action_verbs)
 

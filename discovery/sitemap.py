@@ -14,52 +14,56 @@ logger = get_logger(__name__)
 
 # ==================== TRUSTED PUBLISHER LIST (20+ sources) ====================
 SITEMAP_SOURCES = [
-    # International wire services
-    {"domain": "reuters.com",        "url": "https://www.reuters.com/sitemap/old/1/",                                     "trust": 0.98},
-    {"domain": "reuters.com",        "url": "https://www.reuters.com/graphics/sitemap.xml",                               "trust": 0.98},
-    {"domain": "apnews.com",         "url": "https://apnews.com/sitemap.xml",                                             "trust": 0.97},
 
-    # Major English broadsheets
-    {"domain": "bbc.com",            "url": "https://www.bbc.com/sitemaps/https-sitemap-com-news-1.xml",                  "trust": 0.95},
-    {"domain": "theguardian.com",    "url": "https://www.theguardian.com/sitemaps/news.xml",                              "trust": 0.92},
-    {"domain": "ft.com",             "url": "https://www.ft.com/news-feed?page=2",                                        "trust": 0.96},
-    {"domain": "ft.com",             "url": "https://www.ft.com/news-feed",                                               "trust": 0.96},
-    {"domain": "ft.com",             "url": "https://www.ft.com/news-feed?page=3",                                        "trust": 0.96},
-    {"domain": "ft.com",             "url": "https://www.ft.com/news-feed?page=4",                                        "trust": 0.96},
-    {"domain": "ft.com",             "url": "https://www.ft.com/news-feed?page=5",                                        "trust": 0.96},
-    {"domain": "nytimes.com",        "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",                  "trust": 0.95},
-    {"domain": "wsj.com",            "url": "https://feeds.content.dowjones.io/public/rss/RSSWorldNews",                  "trust": 0.94},
-    {"domain": "wsj.com",            "url": "https://feeds.content.dowjones.io/public/rss/RSSWSJD",                       "trust": 0.94},
-    {"domain": "wsj.com",            "url": "https://feeds.content.dowjones.io/public/rss/rsssportsfeed",                 "trust": 0.94},
+    # ── WORLD / POLITICS (6h — fast breaking news) ────────────────────────
+    {"domain": "apnews.com",          "url": "https://apnews.com/sitemap.xml",                                                                         "trust": 0.97, "max_age_hours": 6},
+    {"domain": "bbc.com",             "url": "https://www.bbc.com/sitemaps/https-sitemap-com-news-1.xml",                                              "trust": 0.95, "max_age_hours": 6},
+    {"domain": "theguardian.com",     "url": "https://www.theguardian.com/sitemaps/news.xml",                                                          "trust": 0.92, "max_age_hours": 6},
+    {"domain": "aljazeera.com",       "url": "https://www.aljazeera.com/xml/rss/all.xml",                                                              "trust": 0.88, "max_age_hours": 6},
+    {"domain": "dw.com",              "url": "https://rss.dw.com/rdf/rss-en-all",                                                                      "trust": 0.89, "max_age_hours": 6},
+    {"domain": "nytimes.com",         "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",                                              "trust": 0.95, "max_age_hours": 6},
+    {"domain": "wsj.com",             "url": "https://feeds.content.dowjones.io/public/rss/RSSWorldNews",                                              "trust": 0.94, "max_age_hours": 6},
+    {"domain": "reuters.com",         "url": "https://www.reuters.com/graphics/sitemap.xml",                                                           "trust": 0.98, "max_age_hours": 6},
 
-    # India — working URLs
-    {"domain": "ndtv.com",           "url": "https://feeds.feedburner.com/ndtvnews-top-stories",                          "trust": 0.85},
-    {"domain": "indianexpress.com",  "url": "https://indianexpress.com/sitemap.xml",                                      "trust": 0.87},
-    {"domain": "timesofindia.com",   "url": "https://timesofindia.indiatimes.com/rssfeedstopstories.cms",                 "trust": 0.83},
-    {"domain": "bbc.com",            "url": "https://www.bbc.com/sitemaps/https-sitemap-com-news-1.xml",                  "trust": 0.93},
-    # The Hindu — use RSS feed, sitemap is Cloudflare-blocked
-    {"domain": "thehindu.com",       "url": "https://www.thehindu.com/news/feeder/default.rss",                           "trust": 0.90},
-    # Hindustan Times RSS
-    {"domain": "hindustantimes.com", "url": "https://www.hindustantimes.com/feeds/rss/india/rssfeed.xml",                 "trust": 0.84},
-    {"domain": "business-standard.com", "url": "https://www.business-standard.com/rss/home_page_top_stories.rss",         "trust": 0.89},
-    {"domain": "moneycontrol.com",   "url": "https://www.moneycontrol.com/news/india/",                                   "trust": 0.84},
+    # Google News — World (broad EN-IN feed, updates every few minutes)
+    {"domain": "news.google.com",     "url": "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en",                                                  "trust": 0.80, "max_age_hours": 3},
 
+    # ── INDIA (12h — moderate pace) ───────────────────────────────────────
+    {"domain": "ndtv.com",            "url": "https://feeds.feedburner.com/ndtvnews-top-stories",                                                       "trust": 0.85, "max_age_hours": 12},
+    {"domain": "thehindu.com",        "url": "https://www.thehindu.com/news/feeder/default.rss",                                                       "trust": 0.90, "max_age_hours": 12},
+    {"domain": "indianexpress.com",   "url": "https://indianexpress.com/sitemap.xml",                                                                  "trust": 0.87, "max_age_hours": 12},
+    {"domain": "timesofindia.com",    "url": "https://timesofindia.indiatimes.com/rssfeedstopstories.cms",                                             "trust": 0.83, "max_age_hours": 12},
+    {"domain": "hindustantimes.com",  "url": "https://www.hindustantimes.com/feeds/rss/india/rssfeed.xml",                                             "trust": 0.84, "max_age_hours": 12},
 
-    # Tech
-    {"domain": "techcrunch.com",     "url": "https://techcrunch.com/news-sitemap.xml",                                    "trust": 0.88},
-    {"domain": "theverge.com",       "url": "https://www.theverge.com/rss/index.xml",                                     "trust": 0.86},
-    {"domain": "arstechnica.com",    "url": "https://feeds.arstechnica.com/arstechnica/index",                            "trust": 0.87},
+    # Google News — India specific
+    {"domain": "news.google.com",     "url": "https://news.google.com/rss/topics/CAAqKggKIiRDQkFTRlFvSUwyMHZNRGx6TVdZU0JXVnVMVWRDR2dKSlRpZ0FQAQ?hl=en-IN&gl=IN&ceid=IN%3Aen", "trust": 0.80, "max_age_hours": 6},
 
-    # Business
-    {"domain": "cnbc.com",           "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",                      "trust": 0.88},
+    # ── TECHNOLOGY (24h — slower cycle) ───────────────────────────────────
+    {"domain": "techcrunch.com",      "url": "https://techcrunch.com/news-sitemap.xml",                                                                "trust": 0.88, "max_age_hours": 24},
+    {"domain": "theverge.com",        "url": "https://www.theverge.com/rss/index.xml",                                                                 "trust": 0.86, "max_age_hours": 24},
+    {"domain": "arstechnica.com",     "url": "https://feeds.arstechnica.com/arstechnica/index",                                                        "trust": 0.87, "max_age_hours": 24},
 
-    # International
-    {"domain": "aljazeera.com",      "url": "https://www.aljazeera.com/xml/rss/all.xml",                                  "trust": 0.88},
-    {"domain": "dw.com",             "url": "https://rss.dw.com/rdf/rss-en-all",                                          "trust": 0.89},
+    # Google News — Technology
+    {"domain": "news.google.com",     "url": "https://news.google.com/rss/search?q=technology+news&hl=en-IN&gl=IN&ceid=IN:en",                        "trust": 0.78, "max_age_hours": 12},
 
-    # Science
-    {"domain": "sciencedaily.com",   "url": "https://www.sciencedaily.com/rss/all.xml",                                   "trust": 0.88},
-    {"domain": "nature.com",         "url": "https://www.nature.com/nature.rss",                                          "trust": 0.96},
+    # ── BUSINESS / FINANCE (12h) ──────────────────────────────────────────
+    {"domain": "cnbc.com",            "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",                                                  "trust": 0.88, "max_age_hours": 12},
+    {"domain": "business-standard.com","url": "https://www.business-standard.com/rss/home_page_top_stories.rss",                                       "trust": 0.89, "max_age_hours": 12},
+    {"domain": "livemint.com",        "url": "https://www.livemint.com/rss/news",                                                                      "trust": 0.85, "max_age_hours": 12},
+    {"domain": "wsj.com",             "url": "https://feeds.content.dowjones.io/public/rss/RSSWSJD",                                                   "trust": 0.94, "max_age_hours": 12},
+
+    # ── SCIENCE / HEALTH (48h — weekly publication cycles) ────────────────
+    {"domain": "sciencedaily.com",    "url": "https://www.sciencedaily.com/rss/all.xml",                                                               "trust": 0.88, "max_age_hours": 48},
+    {"domain": "nature.com",          "url": "https://www.nature.com/nature.rss",                                                                      "trust": 0.96, "max_age_hours": 48},
+    {"domain": "newscientist.com",    "url": "https://www.newscientist.com/feed/home/",                                                                "trust": 0.90, "max_age_hours": 48},
+    {"domain": "healthline.com",      "url": "https://www.healthline.com/rss/health-news",                                                             "trust": 0.82, "max_age_hours": 24},
+
+    # ── SPORTS (12h — results and transfers) ──────────────────────────────
+    {"domain": "espn.com",            "url": "https://www.espn.com/espn/rss/news",                                                                     "trust": 0.88, "max_age_hours": 12},
+    {"domain": "bbc-sport",           "url": "https://feeds.bbci.co.uk/sport/rss.xml",                                                                 "trust": 0.93, "max_age_hours": 12},
+    {"domain": "skysports.com",       "url": "https://www.skysports.com/rss/12040",                                                                    "trust": 0.87, "max_age_hours": 12},
+    {"domain": "cricbuzz.com",        "url": "https://www.cricbuzz.com/rss-feeds/cricket-news",                                                        "trust": 0.85, "max_age_hours": 6},
+    {"domain": "wsj.com",             "url": "https://feeds.content.dowjones.io/public/rss/rsssportsfeed",                                             "trust": 0.90, "max_age_hours": 12},
 ]
 
 NS = {
@@ -78,7 +82,9 @@ class SitemapArticle:
 def fetch_sitemap(source: dict, max_age_hours: int = 6) -> List[SitemapArticle]:
     """Single source fetch with gzip + RSS + sitemap_index support."""
     articles = []
-    cutoff = datetime.now(timezone.utc) - timedelta(hours=max_age_hours)
+    # Use source-specific window if defined, else use the passed default
+    effective_hours = source.get("max_age_hours", max_age_hours)
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=effective_hours)
 
     try:
         resp = requests.get(
@@ -106,8 +112,10 @@ def fetch_sitemap(source: dict, max_age_hours: int = 6) -> List[SitemapArticle]:
                 logger.warning(f"Gzip failed for {source['domain']}: {e}")
                 return articles
 
-    decoded = raw_content.decode("utf-8", errors="replace")
-    is_rss = "<rss" in decoded[:300] or "<feed" in decoded[:300]
+    decoded = raw_content.decode("utf-8", errors="replace").lstrip()
+    is_rss = decoded[:500].find("<rss") != -1 or \
+             decoded[:500].find("<feed") != -1 or \
+             decoded[:500].find("<rdf:RDF") != -1   # covers RDF/RSS 1.0 format used by some older feeds
 
     if is_rss:
         return _parse_rss(decoded, source, cutoff)

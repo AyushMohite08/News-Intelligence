@@ -19,12 +19,61 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Target proportions for the generic feed
+CATEGORY_QUOTAS = {
+    "World":         0.25,
+    "Politics":      0.10,
+    "India":         0.20,
+    "Technology":    0.18,
+    "Business":      0.12,
+    "Science":       0.08,
+    "Health":        0.04,
+    "Sports":        0.03,
+}
+
 
 def _load_stories() -> list[dict]:
     raw = r.get("summariser:stories")
     if not raw:
         return []
     return json.loads(raw)
+
+
+def _apply_quotas(stories: list[dict], total: int) -> list[dict]:
+    """
+    Apply category quotas to produce a balanced feed.
+    Stories with higher domain_count get priority within each bucket.
+    Leftover slots filled by remaining stories sorted by domain_count.
+    """
+    from collections import defaultdict
+    import math
+
+    buckets: dict[str, list[dict]] = defaultdict(list)
+    for story in stories:
+        cat = story.get("category", "World")
+        buckets[cat].append(story)
+
+    # Sort each bucket by domain_count descending
+    for cat in buckets:
+        buckets[cat].sort(key=lambda x: x.get("domain_count", 0), reverse=True)
+
+    result = []
+    used_ids = set()
+
+    # Fill quota slots
+    for cat, ratio in CATEGORY_QUOTAS.items():
+        slots = max(1, math.floor(total * ratio))
+        for story in buckets.get(cat, [])[:slots]:
+            if story["cluster_id"] not in used_ids:
+                result.append(story)
+                used_ids.add(story["cluster_id"])
+
+    # Fill remaining slots with whatever's left, sorted by domain_count
+    remaining = [s for s in stories if s["cluster_id"] not in used_ids]
+    remaining.sort(key=lambda x: x.get("domain_count", 0), reverse=True)
+    result.extend(remaining[:total - len(result)])
+
+    return result[:total]
 
 
 @app.get("/stories")
@@ -41,17 +90,18 @@ def get_stories(
 
     if category:
         stories = [s for s in stories if s.get("category", "").lower() == category.lower()]
+        return {"count": len(stories[:limit]), "stories": stories[:limit]}
 
     if region:
         stories = [
             s for s in stories
             if any(region.lower() in r_.lower() for r_ in s.get("regions", []))
         ]
+        return {"count": len(stories[:limit]), "stories": stories[:limit]}
 
-    return {
-        "count":   len(stories[:limit]),
-        "stories": stories[:limit],
-    }
+    # Generic feed: apply quotas
+    balanced = _apply_quotas(stories, limit)
+    return {"count": len(balanced), "stories": balanced}
 
 
 @app.get("/stories/{cluster_id}")

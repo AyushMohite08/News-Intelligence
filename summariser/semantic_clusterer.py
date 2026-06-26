@@ -38,7 +38,7 @@ def _cosine_sim(a: np.ndarray, b: np.ndarray) -> float:
 
 def cluster_by_event(
     articles: list[dict],
-    similarity_threshold: float = 0.72,   # tunable — higher = stricter
+    similarity_threshold: float = 0.65,   # tunable — higher = stricter
     max_per_cluster: int = 6,
     max_chars_per_article: int = 800,
 ) -> list[ArticleCluster]:
