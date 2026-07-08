@@ -13,7 +13,7 @@ VALID_TYPES = {
 # Entities that pass spaCy but are still useless as topic seeds
 ENTITY_BLOCKLIST = {
     # Too generic even when correctly identified as GPE/ORG
-    "United States", "America", "Washington", "White House",
+    "Washington", "White House",
     "Europe", "Asia", "Middle East", "West", "East",
     # Common orgs that appear in every story
     "Reuters", "BBC", "CNN", "Associated Press", "AFP",

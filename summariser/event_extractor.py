@@ -5,67 +5,25 @@ import time
 import requests
 from dotenv import load_dotenv
 from logger_config import get_logger
+from summariser.model_pool import call_pool
 
 load_dotenv()
 logger = get_logger(__name__)
-
-GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_MODEL   = "llama-3.1-8b-instant"   # Use 8B here — cheap, fast, sufficient for extraction
-GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-GEMINI_MODEL   = "gemini-2.5-flash"
 
 SYSTEM = (
     "You extract structured facts from news article text. "
     "Reply with ONLY a valid JSON object, no markdown, no explanation."
 )
 
-
 def _call_api(prompt: str) -> str:
-    """Try Groq 8B first (cheap), fall back to Gemini."""
-    key = os.getenv("GROQ_API_KEY", "")
-    if key:
-        try:
-            resp = requests.post(
-                GROQ_API_URL,
-                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-                json={
-                    "model": GROQ_MODEL,
-                    "messages": [
-                        {"role": "system", "content": SYSTEM},
-                        {"role": "user",   "content": prompt},
-                    ],
-                    "temperature":     0.0,
-                    "max_tokens":      200,
-                    "response_format": {"type": "json_object"},
-                },
-                timeout=15,
-            )
-            resp.raise_for_status()
-            return resp.json()["choices"][0]["message"]["content"]
-        except Exception as e:
-            logger.warning(f"Groq extraction failed: {e}")
-
-    key = os.getenv("GEMINI_API_KEY", "")
-    if key:
-        resp = requests.post(
-            GEMINI_API_URL,
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-            json={
-                "model": GEMINI_MODEL,
-                "messages": [
-                    {"role": "system", "content": SYSTEM},
-                    {"role": "user",   "content": prompt},
-                ],
-                "temperature":     0.0,
-                "max_tokens":      200,
-                "response_format": {"type": "json_object"},
-            },
-            timeout=15,
-        )
-        resp.raise_for_status()
-        return resp.json()["choices"][0]["message"]["content"]
-
-    raise RuntimeError("No API key available")
+    messages = [
+        {"role": "system", "content": SYSTEM},
+        {"role": "user",   "content": prompt},
+    ]
+    result = call_pool(messages, max_tokens=200)
+    if result is None:
+        raise RuntimeError("All models failed")
+    return result
 
 
 def extract_event(article: dict) -> dict:

@@ -21,3 +21,17 @@ if __name__ == "__main__":
     print(f"→ {len(stories)} story summaries stored\n")
 
     print("Pipeline complete. summariser:stories is ready for the API layer.")
+
+    print(f"\n{'='*65}")
+    print(f"  TIER 3 RESULTS — {len(stories)} story summaries")
+    print(f"{'='*65}")
+
+    for story in stories:
+        flag = " ⚠ CONTRADICTION" if story.get("contradiction_flag") else ""
+        print(f"\n{'─'*65}")
+        print(f"  {story['headline']}{flag}")
+        print(f"  [{story['category']}] {', '.join(story['regions'][:3])}")
+        print(f"  {story['summary'][:120]}")
+        print(f"  • {story['bullets'][0] if story['bullets'] else ''}")
+        print(f"  Cluster size: {len(story['sources'])} Sources: {', '.join(story['domains'][:4])}")
+        print(f"  image: {'yes' if story['image_url'] else 'no'}")

@@ -13,7 +13,7 @@ const SENTIMENT_COLOR = {
   neutral:  "#6b7280",
 };
 
-function StoryCard({ story, onPress }) {
+const StoryCard = React.memo(function StoryCard({ story, onPress }) {
   return (
     <TouchableOpacity style={styles.card} onPress={() => onPress(story)}>
       {story.image_url ? (
@@ -56,7 +56,7 @@ function StoryCard({ story, onPress }) {
       </View>
     </TouchableOpacity>
   );
-}
+});
 
 export default function HomeScreen({ navigation }) {
   const [stories,    setStories]    = useState([]);
@@ -131,7 +131,7 @@ export default function HomeScreen({ navigation }) {
       {/* Story feed */}
       <FlatList
         data={stories}
-        keyExtractor={item => item.cluster_id}
+        keyExtractor={(item, index) => `${item.cluster_id}-${index}`}
         renderItem={({ item }) => (
           <StoryCard
             story={item}

@@ -16,7 +16,7 @@ logger = get_logger(__name__)
 r = redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"))
 
 SUMMARY_TTL     = 60 * 60 * 6   # 6 hours
-API_CALL_DELAY  = 2            # seconds between Claude calls — avoid burst
+API_CALL_DELAY  = 5            # seconds between Claude calls — avoid burst
 
 
 def run_summariser_pipeline() -> list[dict]:
@@ -32,7 +32,7 @@ def run_summariser_pipeline() -> list[dict]:
 
     # Step 1 — Event extraction (LLM call 1: cheap 8B model)
     articles_with_events = extract_events_batch(articles, delay=0.3)
-
+    print("5 secs delay")
     # Step 2 — Semantic clustering (local embeddings, no API cost)
     clusters = cluster_by_event(articles_with_events, similarity_threshold=0.72)
     logger.info(f"Processing {len(clusters)} semantic clusters")

@@ -38,7 +38,7 @@ def _cosine_sim(a: np.ndarray, b: np.ndarray) -> float:
 
 def cluster_by_event(
     articles: list[dict],
-    similarity_threshold: float = 0.65,   # tunable — higher = stricter
+    similarity_threshold: float = 0.68,   # tunable — higher = stricter
     max_per_cluster: int = 6,
     max_chars_per_article: int = 800,
 ) -> list[ArticleCluster]:
@@ -147,6 +147,15 @@ def cluster_by_event(
             image_url     = image_url,
             domains       = domains,
         ))
+
+    seen_ids: dict[str, int] = {}
+    for cluster in clusters:
+        base = cluster.cluster_id
+        if base in seen_ids:
+            seen_ids[base] += 1
+            cluster.cluster_id = f"{base}-{seen_ids[base]}"
+        else:
+            seen_ids[base] = 0
 
     # Sort by cluster size descending
     clusters.sort(key=lambda c: len(c.articles), reverse=True)
